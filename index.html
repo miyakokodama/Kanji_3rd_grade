@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b2a5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="3ねん かんじ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>さんねんせいの かんじ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+/* Layout: one centered column like a 国語ノート page; start → quiz card with マス目 → result */
+:root{
+  --bg:#eef4f8; --paper:#ffffff; --ink:#1f2a44; --muted:#5d6b84; --line:#c9d6e3;
+  --accent:#e2572b; --accent-soft:#fde5dc; --ok:#1f8a5b; --ok-soft:#dcf3e8; --ng:#c23b3b; --ng-soft:#fbe1e1;
+  --on:#2f6fd6; --on-soft:#e0ebfb; --kun:#b25a00; --kun-soft:#fcebd6;
+  --masu:#e8a0a0;
+  --f-kanji:"Klee One","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Meiryo",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141b29; --paper:#1d2638; --ink:#eef2fa; --muted:#a3b0c7; --line:#34415a;
+  --accent:#ff8a5c; --accent-soft:#3d261e; --ok:#5fd19c; --ok-soft:#173527; --ng:#ff7f7f; --ng-soft:#3d1d22;
+  --on:#8db5ff; --on-soft:#1e2c48; --kun:#ffb45e; --kun-soft:#3a2a17; --masu:#8a4f55; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141b29; --paper:#1d2638; --ink:#eef2fa; --muted:#a3b0c7; --line:#34415a;
+  --accent:#ff8a5c; --accent-soft:#3d261e; --ok:#5fd19c; --ok-soft:#173527; --ng:#ff7f7f; --ng-soft:#3d1d22;
+  --on:#8db5ff; --on-soft:#1e2c48; --kun:#ffb45e; --kun-soft:#3a2a17; --masu:#8a4f55; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6}
+.wrap{max-width:640px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--f-kanji);font-size:1.8rem;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:20px;align-items:center}
+.btn{background:var(--ink);color:var(--paper);border:0;border-radius:999px;padding:12px 28px;font-weight:700;font-size:1.05rem}
+.btn.big{font-size:1.25rem;padding:16px 40px}
+.btn.sec{background:var(--paper);color:var(--ink);border:2px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.note{color:var(--muted);font-size:.85rem;margin:0;text-align:center}
+
+/* start */
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.kind{border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;font-size:.9rem;background:var(--bg)}
+.kind b{font-size:1rem}
+.kind.on b{color:var(--on)} .kind.kun b{color:var(--kun)}
+.kind .eg{font-family:var(--f-kanji);font-size:1.05rem}
+@media (max-width:480px){.kinds{grid-template-columns:1fr}}
+.best{font-weight:700;margin:0}
+
+/* quiz */
+.top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dot{width:13px;height:13px;border-radius:50%;background:var(--line)}
+.dot.now{background:var(--ink)} .dot.ok{background:var(--ok)} .dot.ng{background:var(--ng)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:4px}
+.q{color:var(--muted);font-weight:700;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.tag{border-radius:999px;padding:2px 12px;font-size:.85rem;background:var(--bg);color:var(--ink)}
+.tag.on{background:var(--on-soft);color:var(--on)} .tag.kun{background:var(--kun-soft);color:var(--kun)}
+.sentence{font-family:var(--f-kanji);font-size:clamp(1.6rem,6vw,2.3rem);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px;text-align:center}
+.masu{display:inline-flex}
+.masu span{width:1.5em;height:1.5em;display:grid;place-items:center;border:2px solid var(--masu);margin-left:-2px;font-size:1.35em;
+  background:linear-gradient(var(--masu),var(--masu)) center/100% 1px no-repeat, linear-gradient(var(--masu),var(--masu)) center/1px 100% no-repeat;background-color:var(--paper)}
+.masu span:first-child{margin-left:0}
+.masu.solo span{font-size:2.2em}
+.masu b{font-weight:600}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.ch{border:2px solid var(--line);background:var(--paper);border-radius:14px;padding:14px 8px;font-size:1.35rem;font-weight:700;min-height:64px}
+.ch:hover:not([disabled]){border-color:var(--accent);background:var(--accent-soft)}
+.ch[disabled]{cursor:default}
+.ch.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.ch.ng{border-color:var(--ng);background:var(--ng-soft);color:var(--ng)}
+.fb{min-height:2.2em;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;font-weight:700;font-size:1.1rem}
+.fb .good{color:var(--ok)} .fb .bad{color:var(--ng)}
+.yomi{font-weight:500;font-size:.95rem;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.yomi .o{color:var(--on)} .yomi .k{color:var(--kun)}
+
+/* result */
+.hana{width:140px;height:140px;animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:.3}to{transform:scale(1);opacity:1}}
+.score{font-size:1.4rem;font-weight:700;margin:0}
+.list{width:100%;display:flex;flex-direction:column;gap:6px;padding:0;margin:0;list-style:none}
+.list li{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:var(--bg)}
+.list .w{font-family:var(--f-kanji);font-size:1.3rem;min-width:5.5em}
+.list .r{flex:1;min-width:0}
+.mark{font-weight:700} .mark.ok{color:var(--ok)} .mark.ng{color:var(--ng)}
+@media (max-width:420px){.card{padding:18px}.ch{font-size:1.2rem}.list .w{min-width:4.5em;font-size:1.15rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+// 3年生の漢字200字。[漢字, おんよみ, くんよみ, 文1, よみ1, 文2, よみ2]
+// { } の中は漢字だけ。おくりがなは { } の外。
+const DATA = [
+["悪","あく・お","わる","{悪}い","わる","{悪人}","あくにん"],
+["安","あん","やす","ねだんが{安}い","やす","{安心}","あんしん"],
+["暗","あん","くら","へやが{暗}い","くら","{暗記}","あんき"],
+["医","い","","{医者}","いしゃ","{医学}","いがく"],
+["委","い","ゆだ","{委員}","いいん","しごとを{委}ねる","ゆだ"],
+["意","い","","{意見}","いけん","{用意}","ようい"],
+["育","いく","そだ","はなを{育}てる","そだ","{体育}","たいいく"],
+["員","いん","","{店員}","てんいん","{全員}","ぜんいん"],
+["院","いん","","{病院}","びょういん","{入院}","にゅういん"],
+["飲","いん","の","みずを{飲}む","の","{飲食}","いんしょく"],
+["運","うん","はこ","にもつを{運}ぶ","はこ","{運動}","うんどう"],
+["泳","えい","およ","うみで{泳}ぐ","およ","{水泳}","すいえい"],
+["駅","えき","","{駅}にいく","えき","{駅前}","えきまえ"],
+["央","おう","","まちの{中央}","ちゅうおう","{中央}こうえん","ちゅうおう"],
+["横","おう","よこ","{横}をむく","よこ","{横}だんほどう","おう"],
+["屋","おく","や","{屋根}","やね","{屋上}","おくじょう"],
+["温","おん","あたた","{温}かいスープ","あたた","{気温}","きおん"],
+["化","か・け","ば","きつねが{化}ける","ば","{化石}","かせき"],
+["荷","か","に","{荷物}","にもつ","{出荷}","しゅっか"],
+["界","かい","","{世界}","せかい","{下界}","げかい"],
+["開","かい","ひら・あ","ドアを{開}ける","あ","{開会}","かいかい"],
+["階","かい","","{二階}","にかい","{階}だん","かい"],
+["寒","かん","さむ","{寒}い","さむ","{寒}ぱ","かん"],
+["感","かん","","{感}じる","かん","{感想}","かんそう"],
+["漢","かん","","{漢字}","かんじ","{漢}すうじ","かん"],
+["館","かん","やかた","{図書館}","としょかん","{旅館}","りょかん"],
+["岸","がん","きし","かわの{岸}","きし","{海岸}","かいがん"],
+["起","き","お","あさ{起}きる","お","{起立}","きりつ"],
+["期","き・ご","","{学期}","がっき","{期間}","きかん"],
+["客","きゃく・かく","","お{客}さん","きゃく","{乗客}","じょうきゃく"],
+["究","きゅう","きわ","{研究}","けんきゅう","{究明}","きゅうめい"],
+["急","きゅう","いそ","{急}ぐ","いそ","{急}に","きゅう"],
+["級","きゅう","","{学級}","がっきゅう","{上級生}","じょうきゅうせい"],
+["宮","きゅう・ぐう・く","みや","お{宮}まいり","みや","{宮中}","きゅうちゅう"],
+["球","きゅう","たま","{野球}","やきゅう","{地球}","ちきゅう"],
+["去","きょ・こ","さ","{去年}","きょねん","たち{去}る","さ"],
+["橋","きょう","はし","{橋}をわたる","はし","{鉄橋}","てっきょう"],
+["業","ぎょう・ごう","わざ","{作業}","さぎょう","{工業}","こうぎょう"],
+["曲","きょく","ま","みちが{曲}がる","ま","{名曲}","めいきょく"],
+["局","きょく","","{薬局}","やっきょく","{放送局}","ほうそうきょく"],
+["銀","ぎん","","{銀}メダル","ぎん","{銀行}","ぎんこう"],
+["区","く","","{区}やくしょ","く","{地区}","ちく"],
+["苦","く","くる・にが","{苦}しい","くる","くすりが{苦}い","にが"],
+["具","ぐ","","{道具}","どうぐ","{家具}","かぐ"],
+["君","くん","きみ","{君}とぼく","きみ","たなか{君}","くん"],
+["係","けい","かか・かかり","{係}のしごと","かかり","{係}いん","けい"],
+["軽","けい","かる・かろ","{軽}い","かる","{軽食}","けいしょく"],
+["血","けつ","ち","{血}がでる","ち","{出血}","しゅっけつ"],
+["決","けつ","き","ルールを{決}める","き","{決心}","けっしん"],
+["研","けん","と","{研究}","けんきゅう","ほうちょうを{研}ぐ","と"],
+["県","けん","","{県立}","けんりつ","{県}のしま","けん"],
+["庫","こ・く","","{車庫}","しゃこ","{金庫}","きんこ"],
+["湖","こ","みずうみ","{湖}でボートにのる","みずうみ","{湖面}","こめん"],
+["向","こう","む","まえを{向}く","む","{方向}","ほうこう"],
+["幸","こう","さいわ・しあわ・さち","{幸}せ","しあわ","{幸運}","こううん"],
+["港","こう","みなと","{港}にふねがつく","みなと","{空港}","くうこう"],
+["号","ごう","","{番号}","ばんごう","{信号}","しんごう"],
+["根","こん","ね","きの{根}","ね","{大根}","だいこん"],
+["祭","さい","まつ・まつり","お{祭}り","まつ","{文化祭}","ぶんかさい"],
+["皿","","さら","お{皿}","さら","{大皿}","おおざら"],
+["仕","し・じ","つか","{仕事}","しごと","とのさまに{仕}える","つか"],
+["死","し","し","むしが{死}ぬ","し","{生死}","せいし"],
+["使","し","つか","はさみを{使}う","つか","{使用}","しよう"],
+["始","し","はじ","じゅぎょうが{始}まる","はじ","{開始}","かいし"],
+["指","し","ゆび・さ","{指}をおる","ゆび","{指名}","しめい"],
+["歯","し","は","{歯}をみがく","は","{虫歯}","むしば"],
+["詩","し","","{詩}をよむ","し","{詩人}","しじん"],
+["次","じ・し","つ・つぎ","{次}のひと","つぎ","{目次}","もくじ"],
+["事","じ・ず","こと","だいじな{事}","こと","{火事}","かじ"],
+["持","じ","も","にもつを{持}つ","も","{所持}","しょじ"],
+["式","しき","","{入学式}","にゅうがくしき","{正式}","せいしき"],
+["実","じつ","み・みの","きの{実}","み","{実}は","じつ"],
+["写","しゃ","うつ","ノートに{写}す","うつ","{写真}","しゃしん"],
+["者","しゃ","もの","わか{者}","もの","{医者}","いしゃ"],
+["主","しゅ・す","ぬし・おも","{主人}","しゅじん","いけの{主}","ぬし"],
+["守","しゅ・す","まも・も","やくそくを{守}る","まも","{守}び","しゅ"],
+["取","しゅ","と","ボールを{取}る","と","{取}ざい","しゅ"],
+["酒","しゅ","さけ・さか","お{酒}","さけ","{酒屋}","さかや"],
+["受","じゅ","う","テストを{受}ける","う","{受}しん","じゅ"],
+["州","しゅう","す","{九州}","きゅうしゅう","{本州}","ほんしゅう"],
+["拾","しゅう・じゅう","ひろ","ごみを{拾}う","ひろ","{拾}とく","しゅう"],
+["終","しゅう","お","じゅぎょうが{終}わる","お","{終点}","しゅうてん"],
+["習","しゅう","なら","ピアノを{習}う","なら","{学習}","がくしゅう"],
+["集","しゅう","あつ・つど","きってを{集}める","あつ","{集合}","しゅうごう"],
+["住","じゅう","す","まちに{住}む","す","{住所}","じゅうしょ"],
+["重","じゅう・ちょう","おも・かさ・え","{重}い","おも","{体重}","たいじゅう"],
+["宿","しゅく","やど","{宿}にとまる","やど","{宿題}","しゅくだい"],
+["所","しょ","ところ","すむ{所}","ところ","{台所}","だいどころ"],
+["暑","しょ","あつ","なつは{暑}い","あつ","{暑中}みまい","しょちゅう"],
+["助","じょ","たす・すけ","ひとを{助}ける","たす","{助手}","じょしゅ"],
+["昭","しょう","","{昭和}","しょうわ","{昭和}じだい","しょうわ"],
+["消","しょう","き・け","でんきを{消}す","け","{消火}","しょうか"],
+["商","しょう","あきな","{商店}","しょうてん","やさいを{商}う","あきな"],
+["章","しょう","","{文章}","ぶんしょう","{第一章}","だいいっしょう"],
+["勝","しょう","か・まさ","しあいに{勝}つ","か","{勝負}","しょうぶ"],
+["乗","じょう","の","でんしゃに{乗}る","の","{乗車}","じょうしゃ"],
+["植","しょく","う","きを{植}える","う","{植物}","しょくぶつ"],
+["申","しん","もう","{申}す","もう","{申}こく","しん"],
+["身","しん","み","{身}のまわり","み","{全身}","ぜんしん"],
+["神","しん・じん","かみ・かん・こう","{神}さま","かみ","{神社}","じんじゃ"],
+["真","しん","ま","{真}っしろ","ま","{写真}","しゃしん"],
+["深","しん","ふか","うみが{深}い","ふか","{深海}","しんかい"],
+["進","しん","すす","まえに{進}む","すす","{前進}","ぜんしん"],
+["世","せい・せ","よ","{世界}","せかい","この{世}","よ"],
+["整","せい","ととの","へやを{整}える","ととの","{整列}","せいれつ"],
+["昔","せき・しゃく","むかし","{昔}ばなし","むかし","{昔}のこと","むかし"],
+["全","ぜん","まった・すべ","{全部}","ぜんぶ","{全}くしらない","まった"],
+["相","そう・しょう","あい","{相手}","あいて","{首相}","しゅしょう"],
+["送","そう","おく","てがみを{送}る","おく","{放送}","ほうそう"],
+["想","そう・そ","","{感想}","かんそう","{想}ぞう","そう"],
+["息","そく","いき","{息}をすう","いき","{休息}","きゅうそく"],
+["速","そく","はや","あしが{速}い","はや","{速度}","そくど"],
+["族","ぞく","","{家族}","かぞく","{水族館}","すいぞくかん"],
+["他","た","ほか","{他}のひと","ほか","{他人}","たにん"],
+["打","だ","う","ボールを{打}つ","う","{打者}","だしゃ"],
+["対","たい・つい","","{反対}","はんたい","{一対}","いっつい"],
+["待","たい","ま","バスを{待}つ","ま","{期待}","きたい"],
+["代","だい・たい","か・よ・しろ","{代}わりに","か","{時代}","じだい"],
+["第","だい","","{第一}","だいいち","{次第}","しだい"],
+["題","だい","","{宿題}","しゅくだい","{話題}","わだい"],
+["炭","たん","すみ","{炭}をやく","すみ","{石炭}","せきたん"],
+["短","たん","みじか","{短}い","みじか","{短歌}","たんか"],
+["談","だん","","{相談}","そうだん","{会談}","かいだん"],
+["着","ちゃく・じゃく","き・つ","ふくを{着}る","き","{着地}","ちゃくち"],
+["注","ちゅう","そそ","みずを{注}ぐ","そそ","{注意}","ちゅうい"],
+["柱","ちゅう","はしら","{柱}がたつ","はしら","{電柱}","でんちゅう"],
+["丁","ちょう・てい","","{一丁目}","いっちょうめ","{包丁}","ほうちょう"],
+["帳","ちょう","","{手帳}","てちょう","{日記帳}","にっきちょう"],
+["調","ちょう","しら・ととの","{調}べる","しら","{調子}","ちょうし"],
+["追","つい","お","ねこを{追}う","お","{追加}","ついか"],
+["定","てい・じょう","さだ","ルールを{定}める","さだ","{予定}","よてい"],
+["庭","てい","にわ","{庭}であそぶ","にわ","{校庭}","こうてい"],
+["笛","てき","ふえ","{笛}をふく","ふえ","{汽笛}","きてき"],
+["鉄","てつ","","{鉄}ぼう","てつ","{地下鉄}","ちかてつ"],
+["転","てん","ころ","ボールが{転}がる","ころ","{自転車}","じてんしゃ"],
+["都","と・つ","みやこ","はなの{都}","みやこ","{都会}","とかい"],
+["度","ど・と・たく","たび","{今度}","こんど","この{度}","たび"],
+["投","とう","な","ボールを{投}げる","な","{投手}","とうしゅ"],
+["豆","とう・ず","まめ","{豆}まき","まめ","{大豆}","だいず"],
+["島","とう","しま","{島}にわたる","しま","{半島}","はんとう"],
+["湯","とう","ゆ","お{湯}をわかす","ゆ","{熱湯}","ねっとう"],
+["登","とう・と","のぼ","やまに{登}る","のぼ","{登山}","とざん"],
+["等","とう","ひと","{一等}","いっとう","ながさが{等}しい","ひと"],
+["動","どう","うご","{動}く","うご","{運動}","うんどう"],
+["童","どう","わらべ","{童話}","どうわ","{童}うた","わらべ"],
+["農","のう","","{農家}","のうか","{農業}","のうぎょう"],
+["波","は","なみ","{波}がくる","なみ","{電波}","でんぱ"],
+["配","はい","くば","プリントを{配}る","くば","{心配}","しんぱい"],
+["倍","ばい","","{二倍}","にばい","{倍}になる","ばい"],
+["箱","","はこ","{箱}にいれる","はこ","{本箱}","ほんばこ"],
+["畑","","はた・はたけ","{畑}をたがやす","はたけ","{田畑}","たはた"],
+["発","はつ・ほつ","","{出発}","しゅっぱつ","{発見}","はっけん"],
+["反","はん・ほん・たん","そ","{反対}","はんたい","いたが{反}る","そ"],
+["坂","はん","さか","{坂}をのぼる","さか","{坂道}","さかみち"],
+["板","はん・ばん","いた","{板}をきる","いた","{黒板}","こくばん"],
+["皮","ひ","かわ","りんごの{皮}","かわ","{皮}ふ","ひ"],
+["悲","ひ","かな","{悲}しい","かな","{悲鳴}","ひめい"],
+["美","び","うつく","{美}しい","うつく","{美}じゅつ","び"],
+["鼻","び","はな","{鼻}がたかい","はな","{耳鼻}か","じび"],
+["筆","ひつ","ふで","{筆}でかく","ふで","{筆記}","ひっき"],
+["氷","ひょう","こおり・ひ","{氷}がとける","こおり","{氷山}","ひょうざん"],
+["表","ひょう","おもて・あらわ","かみの{表}","おもて","{発表}","はっぴょう"],
+["秒","びょう","","{一秒}","いちびょう","{秒}よみ","びょう"],
+["病","びょう・へい","やまい・や","{病気}","びょうき","{病}は きから","やまい"],
+["品","ひん","しな","{品物}","しなもの","{作品}","さくひん"],
+["負","ふ","ま・お","しあいに{負}ける","ま","{勝負}","しょうぶ"],
+["部","ぶ","","{全部}","ぜんぶ","{部}かつ","ぶ"],
+["服","ふく","","{服}をきる","ふく","{洋服}","ようふく"],
+["福","ふく","","{福}がくる","ふく","{幸福}","こうふく"],
+["物","ぶつ・もつ","もの","たべ{物}","もの","{動物}","どうぶつ"],
+["平","へい・びょう","たい・ひら","{平}らなみち","たい","{平和}","へいわ"],
+["返","へん","かえ","ほんを{返}す","かえ","{返事}","へんじ"],
+["勉","べん","","{勉強}","べんきょう","{勉学}","べんがく"],
+["放","ほう","はな","とりを{放}す","はな","{放送}","ほうそう"],
+["味","み","あじ","{味}がいい","あじ","{意味}","いみ"],
+["命","めい・みょう","いのち","{命}をまもる","いのち","{生命}","せいめい"],
+["面","めん","おも・おもて・つら","お{面}をかぶる","めん","{地面}","じめん"],
+["問","もん","と・とい・とん","{問}いにこたえる","と","{問題}","もんだい"],
+["役","やく・えき","","{役}にたつ","やく","{主役}","しゅやく"],
+["薬","やく","くすり","{薬}をのむ","くすり","{薬局}","やっきょく"],
+["由","ゆ・ゆう・ゆい","よし","{自由}","じゆう","{理由}","りゆう"],
+["油","ゆ","あぶら","{油}であげる","あぶら","{石油}","せきゆ"],
+["有","ゆう・う","あ","{有名}","ゆうめい","おかねが{有}る","あ"],
+["遊","ゆう・ゆ","あそ","こうえんで{遊}ぶ","あそ","{遊園地}","ゆうえんち"],
+["予","よ","","{予定}","よてい","{予習}","よしゅう"],
+["羊","よう","ひつじ","{羊}のむれ","ひつじ","{羊毛}","ようもう"],
+["洋","よう","","{洋服}","ようふく","{西洋}","せいよう"],
+["葉","よう","は","きの{葉}","は","{落葉}","らくよう"],
+["陽","よう","","{太陽}","たいよう","{陽気}","ようき"],
+["様","よう","さま","おひめ{様}","さま","{様子}","ようす"],
+["落","らく","お","はが{落}ちる","お","{落下}","らっか"],
+["流","りゅう・る","なが","かわが{流}れる","なが","{電流}","でんりゅう"],
+["旅","りょ","たび","{旅}にでる","たび","{旅行}","りょこう"],
+["両","りょう","","{両手}","りょうて","{車両}","しゃりょう"],
+["緑","りょく・ろく","みどり","{緑}のはっぱ","みどり","{緑茶}","りょくちゃ"],
+["礼","れい・らい","","お{礼}をいう","れい","{朝礼}","ちょうれい"],
+["列","れつ","","{列}にならぶ","れつ","{行列}","ぎょうれつ"],
+["練","れん","ね","{練習}","れんしゅう","あんを{練}る","ね"],
+["路","ろ","じ","{道路}","どうろ","{家路}","いえじ"],
+["和","わ・お","やわ・なご","{平和}","へいわ","きもちが{和}らぐ","やわ"]
+];
+const split = s=>s?s.split("・"):[];
+const ITEMS = DATA.map(([k,on,kun,s1,r1,s2,r2])=>({k,on:split(on),kun:split(kun),ex:[{s:s1,r:r1},{s:s2,r:r2}]}));
+const ALL_ON  = [...new Set(ITEMS.flatMap(i=>i.on))];
+const ALL_KUN = [...new Set(ITEMS.flatMap(i=>i.kun))];
+const ALL_WORD= [...new Set(ITEMS.flatMap(i=>i.ex.map(e=>e.r)))];
+const N = 10;
+
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let best = store.get("k3-best10",null);
+let misses = store.get("k3-miss",[]);
+
+const app = document.getElementById("app");
+const shuffle = a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pick = a=>a[Math.random()*a.length|0];
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+/* 問題をつくる */
+function makeQuestion(it){
+  const types = ["word","word"];
+  if(it.on.length) types.push("on");
+  if(it.kun.length) types.push("kun");
+  const type = pick(types);
+  let answer, bad, pool, ex=null;
+  if(type==="word"){
+    ex = pick(it.ex); answer = ex.r;
+    bad = new Set([answer]);
+    pool = [...it.ex.map(e=>e.r), ...it.on, ...it.kun];      // おなじ字のほかのよみ
+    pool = [...new Set(pool)].filter(r=>r!==answer);
+    pool = [...shuffle(pool).slice(0,1), ...shuffle(ALL_WORD.filter(r=>Math.abs(r.length-answer.length)<=1))];
+  }else{
+    const mine = type==="on"?it.on:it.kun, other = type==="on"?it.kun:it.on;
+    answer = pick(mine);
+    bad = new Set(mine);                                          // ほかの正解はまぜない
+    pool = [...shuffle(other).slice(0,2), ...shuffle(type==="on"?ALL_ON:ALL_KUN)];
+  }
+  const opts=[answer];
+  for(const r of [...pool, ...shuffle(ALL_WORD)]){
+    if(opts.length>=4) break;
+    if(!bad.has(r) && !opts.includes(r)) opts.push(r);
+  }
+  return {it,type,ex,answer,choices:shuffle(opts),res:null};
+}
+
+function sentenceHTML(s){
+  const m = s.match(/^(.*)\{(.*)\}(.*)$/);
+  const cells = [...m[2]].map(c=>`<span><b>${esc(c)}</b></span>`).join("");
+  return `${m[1]?`<span>${esc(m[1])}</span>`:""}<span class="masu">${cells}</span>${m[3]?`<span>${esc(m[3])}</span>`:""}`;
+}
+const wordOf = s=>s.replace(/[{}]/g,"");
+const yomiHTML = it=>`<span class="yomi">${it.on.length?`<span class="o">おん：${esc(it.on.join("・"))}</span>`:""}${it.kun.length?`<span class="k">くん：${esc(it.kun.join("・"))}</span>`:""}</span>`;
+
+/* ---------- はじめ ---------- */
+function home(){
+  app.innerHTML = `
+  <div>
+    <h1>さんねんせいの かんじ</h1>
+    <p class="sub">200じの なかから ランダムに ${N}もん でるよ</p>
+  </div>
+  <div class="card">
+    <div class="kinds">
+      <div class="kind"><b>ぶんの なかの よみ</b><span class="eg">{雨}がふる → あめ</span><span>おくりがなは よまないよ</span></div>
+      <div class="kind on"><b>おんよみ</b><span class="eg">山 → さん</span><span>きいただけでは いみが わかりにくい よみ</span></div>
+      <div class="kind kun"><b>くんよみ</b><span class="eg">山 → やま</span><span>きくと いみが わかる よみ</span></div>
+    </div>
+    ${best!=null?`<p class="best">いちばん よかった てん：${best} / ${N}</p>`:""}
+    <div class="row">
+      <button class="btn big" id="go">はじめる</button>
+      <button class="btn sec" id="miss" ${misses.length?"":"disabled"}>まちがえた じ（${misses.length}）</button>
+    </div>
+    <p class="note">てんすうと まちがえた じは このブラウザに きろくされます。</p>
+  </div>`;
+  app.querySelector(".kinds .eg").innerHTML = `<span class="masu" style="font-size:.7em"><span><b>雨</b></span></span>がふる → あめ`;
+  document.getElementById("go").onclick=()=>start(shuffle(ITEMS).slice(0,N),true);
+  document.getElementById("miss").onclick=()=>{
+    if(!misses.length) return;
+    start(shuffle(ITEMS.filter(it=>misses.includes(it.k))).slice(0,N),false);
+  };
+}
+
+/* ---------- クイズ ---------- */
+let quiz;
+function start(items,counts){ quiz={counts, qs:items.map(makeQuestion), n:0}; ask(); }
+function ask(){
+  const q = quiz.qs[quiz.n];
+  const label = q.type==="on"?`<span class="tag on">おんよみ</span>`:q.type==="kun"?`<span class="tag kun">くんよみ</span>`:`<span class="tag">よみかた</span>`;
+  const text = q.type==="word"?"□の かんじを よもう":q.type==="on"?"この かんじの おんよみは どれ？":"この かんじの くんよみは どれ？";
+  app.innerHTML = `
+  <div class="card">
+    <div class="top">
+      <div class="dots">${quiz.qs.map((x,i)=>`<span class="dot ${x.res===true?"ok":x.res===false?"ng":i===quiz.n?"now":""}"></span>`).join("")}</div>
+      <button class="link" id="quit">やめる</button>
+    </div>
+    <p class="q">${quiz.n+1}もんめ ${label} ${text}</p>
+    <div class="sentence">${q.type==="word"?sentenceHTML(q.ex.s):`<span class="masu solo"><span><b>${esc(q.it.k)}</b></span></span>`}</div>
+    <div class="choices">${q.choices.map((c,i)=>`<button class="ch" id="c${i}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+  </div>`;
+  document.getElementById("quit").onclick=home;
+  app.querySelectorAll(".ch").forEach(b=>b.onclick=()=>answer(b));
+}
+function answer(btn){
+  const q = quiz.qs[quiz.n];
+  const ok = btn.dataset.c===q.answer;
+  q.res = ok;
+  app.querySelectorAll(".ch").forEach(b=>{b.disabled=true; if(b.dataset.c===q.answer) b.classList.add("ok")});
+  if(!ok) btn.classList.add("ng");
+  const last = quiz.n===quiz.qs.length-1;
+  const target = q.type==="word" ? `「${esc(q.ex.s.match(/\{(.*)\}/)[1])}」は「${esc(q.answer)}」` : `「${esc(q.it.k)}」の ${q.type==="on"?"おんよみ":"くんよみ"}は「${esc((q.type==="on"?q.it.on:q.it.kun).join("・"))}」`;
+  document.getElementById("fb").innerHTML = `
+    <span class="${ok?"good":"bad"}">${ok?"せいかい！":"ざんねん。"} ${ok&&q.type==="word"?"":target}</span>
+    <div class="row">
+      <button class="btn sec" id="say">こえで きく</button>
+      <button class="btn" id="next">${last?"けっかを みる":"つぎへ"}</button>
+    </div>`;
+  document.getElementById("say").onclick=()=>speak(q.type==="word"?wordOf(q.ex.s).replace(q.ex.s.match(/\{(.*)\}/)[1],q.ex.r):q.answer);
+  const nx=document.getElementById("next"); nx.focus();
+  nx.onclick=()=>{ if(last) result(); else { quiz.n++; ask(); } };
+}
+
+/* ---------- けっか ---------- */
+function result(){
+  const total = quiz.qs.length, score = quiz.qs.filter(q=>q.res).length;
+  quiz.qs.forEach(q=>{
+    if(q.res) misses = misses.filter(k=>k!==q.it.k);
+    else if(!misses.includes(q.it.k)) misses.push(q.it.k);
+  });
+  store.set("k3-miss",misses);
+  if(quiz.counts && total===N){ best=Math.max(best??0,score); store.set("k3-best10",best) }
+  const msg = score===total?"ぜんもん せいかい！":score>=total*0.7?"よく できました":"もう いちど やってみよう";
+  app.innerHTML = `
+  <div class="card">
+    ${score===total?`<svg class="hana" viewBox="0 0 140 140" aria-hidden="true"><g fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round">
+      <path d="M70 18c14 0 22 12 18 22 12-8 28 0 26 14 14 4 16 22 4 28 8 10 0 26-14 24 0 14-16 20-26 12-8 12-26 10-30-2-14 6-28-4-24-18-14-2-18-20-6-28-8-12 2-26 16-24 0-14 18-22 28-12 2-10 8-16 8-16z"/>
+      <path d="M70 46c18 0 28 14 24 28s-22 22-34 16-16-24-6-34c8-8 22-6 26 4s-4 18-12 16"/></g></svg>`:""}
+    <p class="score">${score} / ${total}　${msg}</p>
+    <ul class="list">${quiz.qs.map(q=>{
+      const w = q.type==="word"?esc(wordOf(q.ex.s)):`${esc(q.it.k)} <span class="tag ${q.type}">${q.type==="on"?"おん":"くん"}</span>`;
+      return `<li><span class="w">${w}</span><span class="r">${esc(q.answer)}</span><span class="mark ${q.res?"ok":"ng"}">${q.res?"○":"×"}</span></li>`}).join("")}</ul>
+    <div class="row">
+      <button class="btn" id="again">つぎの ${N}もん</button>
+      <button class="btn sec" id="home">もどる</button>
+    </div>
+  </div>`;
+  document.getElementById("again").onclick=()=>start(shuffle(ITEMS).slice(0,N),true);
+  document.getElementById("home").onclick=home;
+}
+
+home();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>

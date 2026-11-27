@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="0" fill="#5b2a5e"/>
+<rect x="96" y="96" width="320" height="320" fill="#ffffff" stroke="#e8a0a0" stroke-width="10"/>
+<line x1="256" y1="96" x2="256" y2="416" stroke="#e8a0a0" stroke-width="4" stroke-dasharray="14 10"/>
+<line x1="96" y1="256" x2="416" y2="256" stroke="#e8a0a0" stroke-width="4" stroke-dasharray="14 10"/>
+<text x="256" y="350" font-size="260" text-anchor="middle" font-family="Hiragino Mincho ProN, serif" font-weight="600" fill="#5b2a5e">漢</text>
+</svg>
